@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataVision — Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-primary: #0f1117;
+    --bg-secondary: #1a1d28;
+    --bg-card: #1e2132;
+    --bg-hover: #252940;
+    --border: #2a2e3f;
+    --text-primary: #f0f1f5;
+    --text-secondary: #8b8fa3;
+    --text-muted: #5a5e72;
+    --accent-blue: #4f7df9;
+    --accent-blue-light: #6b93ff;
+    --accent-green: #34d399;
+    --accent-green-dark: #059669;
+    --accent-red: #f87171;
+    --accent-red-dark: #dc2626;
+    --accent-yellow: #fbbf24;
+    --accent-purple: #a78bfa;
+    --accent-cyan: #22d3ee;
+    --gradient-blue: linear-gradient(135deg, #4f7df9, #6b93ff);
+    --gradient-green: linear-gradient(135deg, #059669, #34d399);
+    --gradient-purple: linear-gradient(135deg, #7c3aed, #a78bfa);
+    --gradient-orange: linear-gradient(135deg, #ea580c, #fb923c);
+    --shadow: 0 4px 24px rgba(0,0,0,0.25);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.35);
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 260px;
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar-header {
+    padding: 24px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .sidebar-logo {
+    width: 38px; height: 38px;
+    background: var(--gradient-blue);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: white;
+  }
+
+  .sidebar-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .sidebar-subtitle { font-size: 11px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .sidebar-nav { padding: 16px 12px; flex: 1; overflow-y: auto; }
+
+  .nav-section-label {
+    font-size: 10px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 1.2px;
+    padding: 12px 12px 8px; margin-top: 8px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: var(--radius-sm);
+    color: var(--text-secondary); font-size: 13.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; margin-bottom: 2px;
+    position: relative;
+  }
+
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+  .nav-item.active {
+    background: rgba(79,125,249,0.12);
+    color: var(--accent-blue-light);
+  }
+
+  .nav-item.active::before {
+    content: ''; position: absolute; left: 0; top: 50%;
+    transform: translateY(-50%); width: 3px; height: 20px;
+    background: var(--accent-blue); border-radius: 0 3px 3px 0;
+  }
+
+  .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 16px 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .user-profile {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: background 0.2s;
+  }
+
+  .user-profile:hover { background: var(--bg-hover); }
+
+  .user-avatar {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--gradient-purple);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: white;
+  }
+
+  .user-name { font-size: 13px; font-weight: 600; }
+  .user-role { font-size: 11px; color: var(--text-muted); }
+
+  /* Main Content */
+  .main-content {
+    margin-left: 260px;
+    min-height: 100vh;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(15,17,23,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 20px; }
+  .page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+
+  .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+  .breadcrumb span { color: var(--text-secondary); }
+
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+  .search-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 8px 14px;
+    min-width: 220px; transition: border-color 0.2s;
+  }
+
+  .search-bar:focus-within { border-color: var(--accent-blue); }
+
+  .search-bar input {
+    background: none; border: none; outline: none;
+    color: var(--text-primary); font-size: 13px; font-family: inherit; width: 100%;
+  }
+
+  .search-bar input::placeholder { color: var(--text-muted); }
+
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: var(--radius-sm);
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-secondary); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; font-size: 16px; position: relative;
+  }
+
+  .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+  .notification-dot {
+    position: absolute; top: 8px; right: 8px;
+    width: 7px; height: 7px; background: var(--accent-red);
+    border-radius: 50%; border: 2px solid var(--bg-primary);
+  }
+
+  .filter-bar {
+    padding: 14px 32px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .filter-chip {
+    padding: 7px 16px; border-radius: 20px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-secondary); font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    font-family: inherit;
+  }
+
+  .filter-chip:hover { border-color: var(--accent-blue); color: var(--text-primary); }
+  .filter-chip.active { background: rgba(79,125,249,0.15); border-color: var(--accent-blue); color: var(--accent-blue-light); }
+
+  .filter-divider { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+
+  select.filter-chip {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238b8fa3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 30px;
+  }
+
+  /* Dashboard Grid */
+  .dashboard-content { padding: 24px 32px 40px; }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+
+  .kpi-card:nth-child(1)::before { background: var(--gradient-blue); }
+  .kpi-card:nth-child(2)::before { background: var(--gradient-green); }
+  .kpi-card:nth-child(3)::before { background: var(--gradient-purple); }
+  .kpi-card:nth-child(4)::before { background: var(--gradient-orange); }
+
+  .kpi-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .kpi-label { font-size: 12.5px; color: var(--text-secondary); font-weight: 500; }
+
+  .kpi-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+
+  .kpi-card:nth-child(1) .kpi-icon { background: rgba(79,125,249,0.15); color: var(--accent-blue); }
+  .kpi-card:nth-child(2) .kpi-icon { background: rgba(52,211,153,0.15); color: var(--accent-green); }
+  .kpi-card:nth-child(3) .kpi-icon { background: rgba(167,139,250,0.15); color: var(--accent-purple); }
+  .kpi-card:nth-child(4) .kpi-icon { background: rgba(251,191,36,0.15); color: var(--accent-yellow); }
+
+  .kpi-value { font-size: 30px; font-weight: 800; letter-spacing: -1px; margin-bottom: 6px; }
+
+  .kpi-change {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 600; padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .kpi-change.up { background: rgba(52,211,153,0.12); color: var(--accent-green); }
+  .kpi-change.down { background: rgba(248,113,113,0.12); color: var(--accent-red); }
+
+  .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-left: 8px; }
+
+  /* Chart Grid */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .chart-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    transition: box-shadow 0.2s;
+  }
+
+  .chart-card:hover { box-shadow: var(--shadow); }
+
+  .chart-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .chart-title { font-size: 15px; font-weight: 600; }
+  .chart-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .chart-actions { display: flex; gap: 6px; }
+
+  .chart-tab {
+    padding: 5px 12px; border-radius: 7px;
+    font-size: 11.5px; font-weight: 500;
+    background: none; border: 1px solid transparent;
+    color: var(--text-muted); cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+
+  .chart-tab:hover { color: var(--text-secondary); }
+  .chart-tab.active { background: rgba(79,125,249,0.12); color: var(--accent-blue-light); border-color: rgba(79,125,249,0.2); }
+
+  .chart-container { position: relative; width: 100%; }
+  .chart-container.line-chart { height: 280px; }
+  .chart-container.bar-chart { height: 280px; }
+  .chart-container.doughnut-chart { height: 260px; }
+  .chart-container.horizontal-bar { height: 260px; }
+
+  /* Bottom Grid */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  /* Table Card */
+  .table-card {
+    grid-column: span 2;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    overflow: hidden;
+  }
+
+  .data-table { width: 100%; border-collapse: collapse; }
+
+  .data-table th {
+    text-align: left; padding: 10px 14px;
+    font-size: 11px; font-weight: 600;
+    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table td {
+    padding: 12px 14px; font-size: 13px;
+    border-bottom: 1px solid rgba(42,46,63,0.5);
+    color: var(--text-secondary);
+  }
+
+  .data-table tr:hover td { background: rgba(37,41,64,0.4); }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  .table-product { display: flex; align-items: center; gap: 10px; }
+
+  .product-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .product-name { font-weight: 500; color: var(--text-primary); }
+  .product-cat { font-size: 11px; color: var(--text-muted); }
+
+  .status-badge {
+    padding: 4px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 600;
+  }
+
+  .status-badge.success { background: rgba(52,211,153,0.12); color: var(--accent-green); }
+  .status-badge.warning { background: rgba(251,191,36,0.12); color: var(--accent-yellow); }
+  .status-badge.danger { background: rgba(248,113,113,0.12); color: var(--accent-red); }
+
+  .progress-cell { display: flex; align-items: center; gap: 10px; }
+
+  .progress-bar-bg {
+    flex: 1; height: 6px; background: var(--bg-primary);
+    border-radius: 3px; overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  .progress-val { font-size: 12px; font-weight: 600; min-width: 36px; text-align: right; }
+
+  /* Activity Feed */
+  .activity-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+
+  .activity-list { display: flex; flex-direction: column; gap: 4px; }
+
+  .activity-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px; border-radius: var(--radius-sm);
+    transition: background 0.2s;
+  }
+
+  .activity-item:hover { background: var(--bg-hover); }
+
+  .activity-dot-wrapper {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    min-height: 100%;
+  }
+
+  .activity-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    flex-shrink: 0; margin-top: 4px;
+  }
+
+  .activity-line {
+    width: 2px; flex: 1; background: var(--border); min-height: 20px;
+  }
+
+  .activity-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+  .activity-text strong { color: var(--text-primary); font-weight: 600; }
+  .activity-time { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  /* Sparkline mini */
+  .sparkline-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .spark-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .spark-info .spark-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .spark-info .spark-value { font-size: 22px; font-weight: 700; }
+  .spark-chart { width: 100px; height: 40px; }
+
+  /* Responsive */
+  @media (max-width: 1200px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid { grid-template-columns: 1fr; }
+    .bottom-grid { grid-template-columns: 1fr; }
+    .table-card { grid-column: span 1; }
+    .sparkline-row { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .main-content { margin-left: 0; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .topbar { padding: 14px 18px; }
+    .dashboard-content { padding: 18px; }
+    .filter-bar { padding: 12px 18px; }
+  }
+
+  /* Animations */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in {
+    animation: fadeInUp 0.5s ease forwards;
+    opacity: 0;
+  }
+
+  .animate-in:nth-child(1) { animation-delay: 0.05s; }
+  .animate-in:nth-child(2) { animation-delay: 0.1s; }
+  .animate-in:nth-child(3) { animation-delay: 0.15s; }
+  .animate-in:nth-child(4) { animation-delay: 0.2s; }
+  .animate-in:nth-child(5) { animation-delay: 0.25s; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">D</div>
+    <div>
+      <div class="sidebar-title">DataVision</div>
+      <div class="sidebar-subtitle">Analytics Pro</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <div class="nav-item active"><span class="nav-icon">📊</span> Dashboard</div>
+    <div class="nav-item"><span class="nav-icon">📈</span> Analytics</div>
+    <div class="nav-item"><span class="nav-icon">👥</span> Customers</div>
+    <div class="nav-item"><span class="nav-icon">🛒</span> Orders</div>
+    <div class="nav-item"><span class="nav-icon">📦</span> Products</div>
+    <div class="nav-section-label">Insights</div>
+    <div class="nav-item"><span class="nav-icon">🎯</span> Campaigns</div>
+    <div class="nav-item"><span class="nav-icon">🔬</span> A/B Testing</div>
+    <div class="nav-item"><span class="nav-icon">📋</span> Reports</div>
+    <div class="nav-section-label">Settings</div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span> Preferences</div>
+    <div class="nav-item"><span class="nav-icon">🔗</span> Integrations</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-profile">
+      <div class="user-avatar">JD</div>
+      <div>
+        <div class="user-name">Jane Doe</div>
+        <div class="user-role">Data Analyst</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main-content">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="page-title">Dashboard</div>
+        <div class="breadcrumb">Home / <span>Overview</span></div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-bar">
+        <span>🔍</span>
+        <input type="text" placeholder="Search metrics, reports..." />
+      </div>
+      <div class="icon-btn">🔔<div class="notification-dot"></div></div>
+      <div class="icon-btn">📅</div>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <button class="filter-chip active">All Channels</button>
+    <button class="filter-chip">Organic</button>
+    <button class="filter-chip">Paid Search</button>
+    <button class="filter-chip">Social</button>
+    <button class="filter-chip">Referral</button>
+    <button class="filter-chip">Email</button>
+    <div class="filter-divider"></div>
+    <select class="filter-chip" id="dateRange">
+      <option>Last 30 Days</option>
+      <option>Last 7 Days</option>
+      <option>Last 90 Days</option>
+      <option>This Year</option>
+    </select>
+    <select class="filter-chip" id="regionFilter">
+      <option>All Regions</option>
+      <option>North America</option>
+      <option>Europe</option>
+      <option>Asia Pacific</option>
+    </select>
+  </div>
+
+  <div class="dashboard-content">
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card animate-in">
+        <div class="kpi-header">
+          <div class="kpi-label">Total Revenue</div>
+          <div class="kpi-icon">💰</div>
+        </div>
+        <div class="kpi-value" id="kpiRevenue">$0</div>
+        <span class="kpi-change up">▲ 12.5%</span>
+        <span class="kpi-sub">vs last period</span>
+      </div>
+      <div class="kpi-card animate-in">
+        <div class="kpi-header">
+          <div class="kpi-label">Active Users</div>
+          <div class="kpi-icon">👥</div>
+        </div>
+        <div class="kpi-value" id="kpiUsers">0</div>
+        <span class="kpi-change up">▲ 8.3%</span>
+        <span class="kpi-sub">vs last period</span>
+      </div>
+      <div class="kpi-card animate-in">
+        <div class="kpi-header">
+          <div class="kpi-label">Conversion Rate</div>
+          <div class="kpi-icon">🎯</div>
+        </div>
+        <div class="kpi-value" id="kpiConversion">0%</div>
+        <span class="kpi-change down">▼ 1.2%</span>
+        <span class="kpi-sub">vs last period</span>
+      </div>
+      <div class="kpi-card animate-in">
+        <div class="kpi-header">
+          <div class="kpi-label">Avg. Order Value</div>
+          <div class="kpi-icon">📦</div>
+        </div>
+        <div class="kpi-value" id="kpiAOV">$0</div>
+        <span class="kpi-change up">▲ 4.7%</span>
+        <span class="kpi-sub">vs last period</span>
+      </div>
+    </div>
+
+    <!-- Sparkline Row -->
+    <div class="sparkline-row">
+      <div class="spark-card animate-in">
+        <div class="spark-info">
+          <div class="spark-label">Sessions Today</div>
+          <div class="spark-value">14,208</div>
+        </div>
+        <canvas class="spark-chart" id="spark1"></canvas>
+      </div>
+      <div class="spark-card animate-in">
+        <div class="spark-info">
+          <div class="spark-label">Bounce Rate</div>
+          <div class="spark-value">32.4%</div>
+        </div>
+        <canvas class="spark-chart" id="spark2"></canvas>
+      </div>
+      <div class="spark-card animate-in">
+        <div class="spark-info">
+          <div class="spark-label">Avg. Duration</div>
+          <div class="spark-value">4m 32s</div>
+        </div>
+        <canvas class="spark-chart" id="spark3"></canvas>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="chart-grid">
+      <div class="chart-card animate-in">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Revenue & Profit Trends</div>
+            <div class="chart-subtitle">Monthly performance over the past year</div>
+          </div>
+          <div class="chart-actions">
+            <button class="chart-tab active" data-chart="revenue" data-type="line">Line</button>
+            <button class="chart-tab" data-chart="revenue" data-type="bar">Bar</button>
+          </div>
+        </div>
+        <div class="chart-container line-chart">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card animate-in">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Traffic Sources</div>
+            <div class="chart-subtitle">Channel distribution</div>
+          </div>
+        </div>
+        <div class="chart-container doughnut-chart">
+          <canvas id="trafficChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Second Chart Row -->
+    <div class="chart-grid" style="grid-template-columns: 1fr 1fr;">
+      <div class="chart-card animate-in">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Conversions by Channel</div>
+            <div class="chart-subtitle">Last 30 days performance</div>
+          </div>
+        </div>
+        <div class="chart-container bar-chart">
+          <canvas id="channelChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card animate-in">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Revenue by Region</div>
+            <div class="chart-subtitle">Geographic breakdown</div>
+          </div>
+        </div>
+        <div class="chart-container horizontal-bar">
+          <canvas id="regionChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Grid -->
+    <div class="bottom-grid">
+      <!-- Table -->
+      <div class="table-card animate-in">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Top Products</div>
+            <div class="chart-subtitle">Best performing items this month</div>
+          </div>
+          <div class="chart-actions">
+            <button class="chart-tab active">All</button>
+            <button class="chart-tab">Active</button>
+            <button class="chart-tab">Draft</button>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Revenue</th>
+              <th>Sales</th>
+              <th>Status</th>
+              <th>Performance</th>
+            </tr>
+          </thead>
+          <tbody id="productTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Activity Feed -->
+      <div class="activity-card animate-in">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Recent Activity</div>
+            <div class="chart-subtitle">Latest updates</div>
+          </div>
+        </div>
+        <div class="activity-list" id="activityFeed"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ===================== DATA =====================
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const revenueData = [42000,48000,45000,52000,58000,62000,59000,68000,72000,78000,85000,92000];
+const profitData = [12000,15000,13000,18000,22000,25000,21000,28000,31000,35000,39000,44000];
+const expenseData = [30000,33000,32000,34000,36000,37000,38000,40000,41000,43000,46000,48000];
+
+const products = [
+  { name: 'Analytics Pro Suite', cat: 'Software', icon: '📊', bg: 'rgba(79,125,249,0.15)', revenue: '$34,500', sales: 1240, status: 'success', statusText: 'Active', perf: 92 },
+  { name: 'Cloud Storage Plus', cat: 'Infrastructure', icon: '☁️', bg: 'rgba(52,211,153,0.15)', revenue: '$28,200', sales: 980, status: 'success', statusText: 'Active', perf: 85 },
+  { name: 'AI Insights Engine', cat: 'AI/ML', icon: '🤖', bg: 'rgba(167,139,250,0.15)', revenue: '$22,800', sales: 756, status: 'warning', statusText: 'Beta', perf: 68 },
+  { name: 'Security Shield', cat: 'Security', icon: '🛡️', bg: 'rgba(251,191,36,0.15)', revenue: '$19,400', sales: 654, status: 'success', statusText: 'Active', perf: 78 },
+  { name: 'Data Pipeline Tool', cat: 'DevOps', icon: '🔧', bg: 'rgba(34,211,238,0.15)', revenue: '$15,100', sales: 432, status: 'danger', statusText: 'Review', perf: 45 },
+];
+
+const activities = [
+  { color: '#4f7df9', text: '<strong>Revenue milestone</strong> reached — $92K in December, highest ever recorded.', time: '2 minutes ago' },
+  { color: '#34d399', text: '<strong>New campaign</strong> "Winter Sale" launched across all channels.', time: '18 minutes ago' },
+  { color: '#a78bfa', text: '<strong>A/B Test #47</strong> completed — Variant B outperformed by 23%.', time: '1 hour ago' },
+  { color: '#fbbf24', text: '<strong>Alert:</strong> Bounce rate spiked to 38% on mobile landing pages.', time: '3 hours ago' },
+  { color: '#22d3ee', text: '<strong>Integration</strong> with Salesforce CRM synced successfully.', time: '5 hours ago' },
+  { color: '#f87171', text: '<strong>Report</strong> "Q4 Performance Review" was exported and shared.', time: 'Yesterday' },
+];
+
+// ===================== CHART DEFAULTS =====================
+Chart.defaults.color = '#8b8fa3';
+Chart.defaults.borderColor = 'rgba(42,46,63,0.5)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
+Chart.defaults.plugins.legend.labels.padding = 20;
+
+const tooltipConfig = {
+  backgroundColor: '#1e2132',
+  titleColor: '#f0f1f5',
+  bodyColor: '#8b8fa3',
+  borderColor: '#2a2e3f',
+  borderWidth: 1,
+  padding: 12,
+  cornerRadius: 10,
+  titleFont: { weight: '600', size: 13 },
+  bodyFont: { size: 12 },
+  displayColors: true,
+  boxPadding: 4,
+};
+
+// ===================== ANIMATE KPI =====================
+function animateValue(el, end, prefix = '', suffix = '', duration = 1200) {
+  let start = 0;
+  const startTime = performance.now();
+  function update(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.floor(eased * end);
+    if (prefix === '$') {
+      el.textContent = '$' + current.toLocaleString() + suffix;
+    } else {
+      el.textContent = prefix + current.toLocaleString() + suffix;
+    }
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+animateValue(document.getElementById('kpiRevenue'), 892450, '$', '');
+animateValue(document.getElementById('kpiUsers'), 48629, '', '');
+animateValue(document.getElementById('kpiConversion'), 3.8, '', '%', 800);
+animateValue(document.getElementById('kpiAOV'), 127, '$', '');
+
+// ===================== SPARKLINES =====================
+function createSparkline(id, data, color) {
+  const ctx = document.getElementById(id).getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.map((_,i) => i),
+      datasets: [{
+        data, fill: true,
+        borderColor: color,
+        backgroundColor: color + '20',
+        borderWidth: 2, pointRadius: 0,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } },
+    }
+  });
+}
+
+createSparkline('spark1', [120,145,132,168,155,190,175,210,198,230,220,250], '#4f7df9');
+createSparkline('spark2', [38,35,37,33,36,32,34,31,33,30,32,29], '#f87171');
+createSparkline('spark3', [210,225,218,240,235,260,252,275,268,290,285,300], '#34d399');
+
+// ===================== REVENUE CHART =====================
+let revenueChartInstance;
+function createRevenueChart(type = 'line') {
+  const ctx = document.getElementById('revenueChart').getContext('2d');
+  if (revenueChartInstance) revenueChartInstance.destroy();
+
+  const gradientRevenue = ctx.createLinearGradient(0, 0, 0, 280);
+  gradientRevenue.addColorStop(0, 'rgba(79,125,249,0.25)');
+  gradientRevenue.addColorStop(1, 'rgba(79,125,249,0)');
+
+  const gradientProfit = ctx.createLinearGradient(0, 0, 0, 280);
+  gradientProfit.addColorStop(0, 'rgba(52,211,153,0.2)');
+  gradientProfit.addColorStop(1, 'rgba(52,211,153,0)');
+
+  const datasets = type === 'line' ? [
+    {
+      label: 'Revenue', data: revenueData,
+      borderColor: '#4f7df9', backgroundColor: gradientRevenue,
+      borderWidth: 2.5, fill: true, tension: 0.4,
+      pointRadius: 0, pointHoverRadius: 6,
+      pointHoverBackgroundColor: '#4f7df9', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2,
+    },
+    {
+      label: 'Profit', data: profitData,
+      borderColor: '#34d399', backgroundColor: gradientProfit,
+      borderWidth: 2.5, fill: true, tension: 0.4,
+      pointRadius: 0, pointHoverRadius: 6,
+      pointHoverBackgroundColor: '#34d399', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2,
+    },
+    {
+      label: 'Expenses', data: expenseData,
+      borderColor: '#a78bfa', backgroundColor: 'transparent',
+      borderWidth: 2, borderDash: [6,4], fill: false, tension: 0.4,
+      pointRadius: 0, pointHoverRadius: 5,
+      pointHoverBackgroundColor: '#a78bfa',
+    },
+  ] : [
+    {
+      label: 'Revenue', data: revenueData,
+      backgroundColor: 'rgba(79,125,249,0.7)',
+      borderColor: '#4f7df9', borderWidth: 1, borderRadius: 6,
+    },
+    {
+      label: 'Profit', data: profitData,
+      backgroundColor: 'rgba(52,211,153,0.7)',
+      borderColor: '#34d399', borderWidth: 1, borderRadius: 6,
+    },
+  ];
+
+  revenueChartInstance = new Chart(ctx, {
+    type,
+    data: { labels: months, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top', align: 'end' },
+        tooltip: {
+          ...tooltipConfig,
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: $${ctx.parsed.y.toLocaleString()}`
+          }
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          grid: { color: 'rgba(42,46,63,0.3)' },
+          ticks: { callback: v => '$' + (v/1000) + 'K', font: { size: 11 } },
+        },
+      },
+    }
+  });
+}
+createRevenueChart('line');
+
+// Chart type toggle
+document.querySelectorAll('[data-chart="revenue"]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-chart="revenue"]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    createRevenueChart(btn.dataset.type);
+  });
+});
+
+// ===================== TRAFFIC DOUGHNUT =====================
+new Chart(document.getElementById('trafficChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Organic Search', 'Direct', 'Social Media', 'Referral', 'Email', 'Paid Ads'],
+    datasets: [{
+      data: [35, 22, 18, 12, 8, 5],
+      backgroundColor: ['#4f7df9','#34d399','#a78bfa','#fbbf24','#22d3ee','#f87171'],
+      borderColor: '#1e2132', borderWidth: 3,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 16, font: { size: 11 } } },
+      tooltip: {
+        ...tooltipConfig,
+        callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` },
+      },
+    },
+  }
+});
+
+// ===================== CHANNEL BAR CHART =====================
+new Chart(document.getElementById('channelChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['Organic', 'Paid Search', 'Social', 'Email', 'Referral', 'Display'],
+    datasets: [
+      {
+        label: 'Conversions', data: [2840, 2200, 1890, 1560, 1200, 780],
+        backgroundColor: ['rgba(79,125,249,0.8)','rgba(52,211,153,0.8)','rgba(167,139,250,0.8)','rgba(251,191,36,0.8)','rgba(34,211,238,0.8)','rgba(248,113,113,0.8)'],
+        borderRadius: 8, borderSkipped: false,
+      },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltipConfig },
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: 'rgba(42,46,63,0.3)' }, ticks: { font: { size: 11 } } },
+    },
+  }
+});
+
+// ===================== REGION HORIZONTAL BAR =====================
+new Chart(document.getElementById('regionChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['North America', 'Europe', 'Asia Pacific', 'Latin America', 'Middle East'],
+    datasets: [{
+      label: 'Revenue',
+      data: [320000, 245000, 189000, 98000, 65000],
+      backgroundColor: [
+        'rgba(79,125,249,0.8)','rgba(107,147,255,0.7)','rgba(135,167,255,0.6)',
+        'rgba(163,187,255,0.5)','rgba(191,207,255,0.4)'
+      ],
+      borderRadius: 6, borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        ...tooltipConfig,
+        callbacks: { label: ctx => ` Revenue: $${(ctx.parsed.x/1000).toFixed(0)}K` },
+      },
+    },
+    scales: {
+      x: { grid: { color: 'rgba(42,46,63,0.3)' }, ticks: { callback: v => '$'+(v/1000)+'K', font: { size: 11 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+    },
+  }
+});
+
+// ===================== PRODUCTS TABLE =====================
+const tbody = document.getElementById('productTableBody');
+products.forEach(p => {
+  const perfColor = p.perf > 80 ? '#34d399' : p.perf > 60 ? '#fbbf24' : '#f87171';
+  tbody.innerHTML += `
+    <tr>
+      <td>
+        <div class="table-product">
+          <div class="product-icon" style="background:${p.bg}">${p.icon}</div>
+          <div><div class="product-name">${p.name}</div><div class="product-cat">${p.cat}</div></div>
+        </div>
+      </td>
+      <td style="font-weight:600;color:var(--text-primary)">${p.revenue}</td>
+      <td>${p.sales.toLocaleString()}</td>
+      <td><span class="status-badge ${p.status}">${p.statusText}</span></td>
+      <td>
+        <div class="progress-cell">
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" style="width:${p.perf}%;background:${perfColor}"></div>
+          </div>
+          <span class="progress-val" style="color:${perfColor}">${p.perf}%</span>
+        </div>
+      </td>
+    </tr>`;
+});
+
+// ===================== ACTIVITY FEED =====================
+const feed = document.getElementById('activityFeed');
+activities.forEach((a, i) => {
+  feed.innerHTML += `
+    <div class="activity-item">
+      <div class="activity-dot-wrapper">
+        <div class="activity-dot" style="background:${a.color}"></div>
+        ${i < activities.length - 1 ? '<div class="activity-line"></div>' : ''}
+      </div>
+      <div>
+        <div class="activity-text">${a.text}</div>
+        <div class="activity-time">${a.time}</div>
+      </div>
+    </div>`;
+});
+
+// ===================== FILTER INTERACTION =====================
+document.querySelectorAll('.filter-chip:not(select)').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.filter-chip:not(select)').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+
+// Nav items
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
